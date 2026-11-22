@@ -1,1 +1,20 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# VS Code configuration
+**/.vscode/
+
+# Angular environment files
+/frontend/src/environments/environment.ts
+/frontend/src/environments/environment.prod.ts

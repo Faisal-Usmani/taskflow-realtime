@@ -1,3 +1,6 @@
+import dotenv from "dotenv";
+
+dotenv.config();
 import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
@@ -18,13 +21,20 @@ import dns from "node:dns";
 
 const app = express();
 const httpServer = createServer(app);
+const allowedOrigins = (
+  process.env.FRONTEND_URL || "http://localhost:4200"
+).split(",");
+
+const corsOptions = {
+  origin: allowedOrigins,
+};
+
 const io = new Server(httpServer, {
-  cors: {
-    origin: "*",
-  },
+  cors: corsOptions,
 });
 
-app.use(cors());
+app.use(cors(corsOptions));
+
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
@@ -106,13 +116,27 @@ if (process.env.NODE_ENV !== "production") {
   dns.setServers(["8.8.8.8", "8.8.4.4"]);
 }
 
-mongoose
-  .connect(
-    "mongodb+srv://learning3778_db_user:hEU9FsDlnQcNprP8@cluster0.hvj80ci.mongodb.net/taskflow",
-  )
-  .then(() => {
-    console.log("connected to mongodb");
-    httpServer.listen(4001, () => {
-      console.log(`API is listening on port 4001`);
+const PORT = process.env.PORT || 4001;
+
+async function startServer() {
+  try {
+    const mongoUri = process.env.MONGODB_URI;
+
+    if (!mongoUri) {
+      throw new Error("MONGODB_URI is missing");
+    }
+
+    await mongoose.connect(mongoUri);
+
+    console.log("Connected to MongoDB");
+
+    httpServer.listen(PORT, () => {
+      console.log(`API is listening on port ${PORT}`);
     });
-  });
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
+}
+
+startServer();
