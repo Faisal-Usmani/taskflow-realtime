@@ -123,18 +123,37 @@ async function startServer() {
     const mongoUri = process.env.MONGODB_URI;
 
     if (!mongoUri) {
-      throw new Error("MONGODB_URI is missing");
+      throw new Error("MONGODB_URI is missing from .env");
     }
 
-    await mongoose.connect(mongoUri);
+    console.log("Connecting to MongoDB Atlas...");
 
-    console.log("Connected to MongoDB");
+    await mongoose.connect(mongoUri, {
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 10000,
+    });
+
+    console.log("✅ Connected to MongoDB");
+    console.log(`Database: ${mongoose.connection.name}`);
 
     httpServer.listen(PORT, () => {
-      console.log(`API is listening on port ${PORT}`);
+      console.log(`🚀 API is listening on port ${PORT}`);
     });
-  } catch (error) {
-    console.error("Server startup failed:", error);
+  } catch (error: any) {
+    console.error("\n❌ MongoDB connection failed");
+    console.error("Name:", error.name);
+    console.error("Message:", error.message);
+
+    if (error.reason?.servers) {
+      console.error("\n--- Individual server errors ---");
+
+      for (const [address, server] of error.reason.servers) {
+        console.log(`\nServer: ${address}`);
+        console.log("Type:", server.type);
+        console.log("Error:", server.error?.message);
+      }
+    }
+
     process.exit(1);
   }
 }
